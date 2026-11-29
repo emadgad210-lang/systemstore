@@ -311,6 +311,26 @@
     #stocktake .st-neg .btn { display:none !important; }
     #stocktake .st-ok { color:#000; border-color:#000; }
   }
+  #docPrint { display:none; }
+  .doc-act { margin-top:10px; }
+  @media print {
+    body.print-doc > *:not(#docPrint) { display:none !important; }
+    body.print-doc #docPrint { display:block !important; }
+    #docPrint .dm { margin:0 0 4px; font-size:1.05rem; }
+    #docPrint th, #docPrint td { display:table-cell !important; }
+    #docPrint .tablebox { margin-top:12px; }
+    #docPrint img { max-width:100%; margin-top:14px; border:1px solid #ccc; }
+    .doc-act { display:none !important; }
+  }
+  #receipt .layout { max-width:1180px; }
+  @media (max-width:760px) { #receipt .layout { grid-template-columns:minmax(0,1fr); } #receipt .col-main { min-width:0; } #receipt table { min-width:560px; } }
+  #receipt table { table-layout:fixed; min-width:640px; }
+  #receipt th:nth-child(1) { width:44px; }
+  #receipt th:nth-child(2) { width:205px; }
+  #receipt th:nth-child(4) { width:105px; }
+  #receipt th:nth-child(5) { width:48px; }
+  #receipt td input { width:100%; }
+  #receipt td input.name { text-overflow:ellipsis; }
 </style>
 </head>
 <body>
@@ -407,7 +427,7 @@
   <div class="tablebox">
     <table>
       <thead><tr>
-        <th>#</th><th>كود الصنف</th><th>اسم الصنف</th><th>الكمية</th><th>ملحوظة</th><th></th>
+        <th>#</th><th>كود الصنف</th><th>اسم الصنف</th><th>الكمية</th><th></th>
       </tr></thead>
       <tbody id="rows"></tbody>
     </table>
@@ -624,6 +644,7 @@
   <div class="wrap"><p>الصفحة دي لسه ماتبنتش، هنبنيها في الخطوة الجاية.</p></div>
 </section>
 
+<div id="docPrint" aria-hidden="true"></div>
 <dialog id="askDlg">
     <h2 id="askTitle"></h2>
     <p id="askMsg" style="margin-bottom:16px"></p>
@@ -911,7 +932,6 @@ var BASE_ITEMS = [["6223014800044","شاور كير- فلفت مون 750 مل"],
       '<td><input class="code" aria-label="كود الصنف" autocomplete="off"></td>' +
       '<td><input class="name" aria-label="اسم الصنف" list="dlNames"></td>' +
       '<td><input class="qty" type="number" min="0" step="any" inputmode="decimal" aria-label="الكمية"></td>' +
-      '<td><input class="note" aria-label="ملحوظة"></td>' +
       '<td><button class="del" type="button" aria-label="حذف الصنف">×</button></td>';
     $('rows').appendChild(tr);
     if (p) {
@@ -1103,15 +1123,15 @@ var BASE_ITEMS = [["6223014800044","شاور كير- فلفت مون 750 مل"],
   }
   function toTxt(r) {
     var L = ['أسواق عماد الدين التجارية', MODE.title, '', MODE.numLabel + ': ' + r.no, 'التاريخ: ' + r.date, MODE.partyLabel + ': ' + partyVal(r), '',
-             ['#', 'كود الصنف', 'اسم الصنف', 'الكمية', 'ملحوظة'].join('\t')];
-    r.items.forEach(function (i, n) { L.push([n + 1, i.code, i.name, i.qty, i.note].join('\t')); });
+             ['#', 'كود الصنف', 'اسم الصنف', 'الكمية'].join('\t')];
+    r.items.forEach(function (i, n) { L.push([n + 1, i.code, i.name, i.qty].join('\t')); });
     return '\ufeff' + L.join('\r\n');
   }
   function xlsx(r) {
     var rows = [['أسواق عماد الدين التجارية'], [MODE.title], [MODE.numLabel, r.no], ['التاريخ', r.date], [MODE.partyLabel, partyVal(r)], [],
-                ['#', 'كود الصنف', 'اسم الصنف', 'الكمية', 'ملحوظة']];
-    r.items.forEach(function (i, n) { rows.push([n + 1, i.code, i.name, i.qty, i.note]); });
-    return xlsxRows(rows, MODE.sheet, [8, 30, 30, 12, 34]);
+                ['#', 'كود الصنف', 'اسم الصنف', 'الكمية']];
+    r.items.forEach(function (i, n) { rows.push([n + 1, i.code, i.name, i.qty]); });
+    return xlsxRows(rows, MODE.sheet, [8, 30, 50, 12]);
   }
   function xlsxRows(rows, sheet, widths) {
     var cols = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -1200,7 +1220,7 @@ var BASE_ITEMS = [["6223014800044","شاور كير- فلفت مون 750 مل"],
         c.fillText(fit(MODE.numLabel + ': ' + r.no, W - 2 * M), W - M, 215);
         c.fillText(fit('التاريخ: ' + r.date, W - 2 * M), W - M, 265);
         c.fillText(fit(MODE.partyLabel + ': ' + partyVal(r), W - 2 * M), W - M, 315);
-        var cols = [['#', 60, 'c'], ['كود الصنف', 190, 'r'], ['اسم الصنف', 420, 'r'], ['الكمية', 110, 'c'], ['ملحوظة', 320, 'r']];
+        var cols = [['#', 70, 'c'], ['كود الصنف', 240, 'r'], ['اسم الصنف', 690, 'r'], ['الكمية', 100, 'c']];
         function rowAt(y, vals, head) {
           var xr = W - M, ci;
           if (head) { c.fillStyle = BR; c.fillRect(M, y, W - 2 * M, RH); }
@@ -1215,7 +1235,7 @@ var BASE_ITEMS = [["6223014800044","شاور كير- فلفت مون 750 مل"],
           }
         }
         rowAt(370, cols.map(function (k) { return k[0]; }), true);
-        r.items.forEach(function (it, n) { rowAt(370 + RH * (n + 1), [n + 1, it.code, it.name, it.qty, it.note], false); });
+        r.items.forEach(function (it, n) { rowAt(370 + RH * (n + 1), [n + 1, it.code, it.name, it.qty], false); });
         if (im) {
           var y = 370 + RH * (r.items.length + 1) + 50;
           c.fillStyle = BR; c.textAlign = 'right'; c.font = '700 30px ' + FONT;
@@ -1251,6 +1271,33 @@ var BASE_ITEMS = [["6223014800044","شاور كير- فلفت مون 750 مل"],
     download(new Blob([xlsxRows(rows, sheet, widths)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), name);
   };
 
+  function modeFor(r) { return r.dest === 'hyper' ? MODES.hyper : r.dest === 'dark' ? MODES.dark : MODES.receipt; }
+  window.exportDoc = function (r, kind) {
+    var old = MODE; MODE = modeFor(r);
+    var base = MODE.file + r.no;
+    if (kind === 'txt') { download(new Blob([toTxt(r)], { type: 'text/plain;charset=utf-8' }), base + '.txt'); MODE = old; return; }
+    if (kind === 'xlsx') { download(new Blob([xlsx(r)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), base + '.xlsx'); MODE = old; return; }
+    render(r).then(function (cv) {
+      download(new Blob([pdf(cv)], { type: 'application/pdf' }), base + '.pdf');
+      MODE = old;
+    });
+  };
+  window.printDoc = function (r) {
+    var m = modeFor(r), items = r.items || [];
+    var h = '<p class="dm"><b>' + esc(m.numLabel) + ':</b> ' + esc(r.no) + '</p><p class="dm"><b>التاريخ:</b> ' + esc(r.date) + '</p><p class="dm"><b>' + esc(m.partyLabel) + ':</b> ' + esc(m.supplier ? r.supplier : m.destName) + '</p>' +
+      '<div class="tablebox"><table><thead><tr><th>#</th><th>كود الصنف</th><th>اسم الصنف</th><th>الكمية</th></tr></thead><tbody>' +
+      items.map(function (x, n) { return '<tr><td>' + (n + 1) + '</td><td>' + esc(x.code == null ? '' : x.code) + '</td><td>' + esc(x.name == null ? '' : x.name) + '</td><td>' + esc(x.qty == null ? '' : x.qty) + '</td></tr>'; }).join('') +
+      '</tbody></table></div>' + (r.invoiceImage ? '<img alt="صورة الفاتورة" src="' + esc(r.invoiceImage) + '">' : '');
+    $('docPrint').innerHTML = h;
+    var prev = document.body.getAttribute('data-print-title');
+    document.body.setAttribute('data-print-title', 'أسواق عماد الدين التجارية — ' + m.title);
+    document.body.classList.add('print-doc');
+    var done = false;
+    function cleanup() { if (done) return; done = true; document.body.classList.remove('print-doc'); $('docPrint').innerHTML = ''; document.body.setAttribute('data-print-title', prev || ''); window.removeEventListener('afterprint', cleanup); }
+    window.addEventListener('afterprint', cleanup);
+    setTimeout(function () { window.print(); setTimeout(cleanup, 1500); }, 50);
+  };
+
   var askCb = null;
   function ask(title, msg, yes, cb) {
     $('askTitle').textContent = title; $('askMsg').textContent = msg; $('askYes').textContent = yes;
@@ -1261,7 +1308,7 @@ var BASE_ITEMS = [["6223014800044","شاور كير- فلفت مون 750 مل"],
   function dirty() {
     if ($('supplier').value.trim() || imgData) return true;
     return Array.prototype.some.call($('rows').children, function (tr) {
-      return ['.code', '.name', '.qty', '.note'].some(function (k) { return tr.querySelector(k).value.trim(); });
+      return ['.code', '.name', '.qty'].some(function (k) { return tr.querySelector(k).value.trim(); });
     });
   }
   $('delRec').addEventListener('click', function () {
@@ -1346,8 +1393,7 @@ var BASE_ITEMS = [["6223014800044","شاور كير- فلفت مون 750 مل"],
       items.push({
         code: tr.querySelector('.code').value.trim(),
         name: tr.querySelector('.name').value.trim(),
-        qty: qty,
-        note: tr.querySelector('.note').value.trim()
+        qty: qty
       });
     });
     if (MODE.supplier && !$('supplier').value.trim()) { show('اختار المورد أولًا.', false); $('supplier').focus(); return null; }
@@ -1718,12 +1764,12 @@ var BASE_ITEMS = [["6223014800044","شاور كير- فلفت مون 750 مل"],
     var tr = b.closest('tr'), nx = tr.nextElementSibling;
     if (nx && nx.classList.contains('det')) { nx.remove(); b.textContent = 'عرض'; return; }
     var r = this._list[b.dataset.i], rows = (r.items || []).map(function (x, n) {
-      return '<tr><td>' + (n + 1) + '</td><td>' + rrEsc(x.code) + '</td><td>' + rrEsc(x.name) + '</td><td>' + rrEsc(x.qty) + '</td><td>' + rrEsc(x.note) + '</td></tr>';
+      return '<tr><td>' + (n + 1) + '</td><td>' + rrEsc(x.code) + '</td><td>' + rrEsc(x.name) + '</td><td>' + rrEsc(x.qty) + '</td></tr>';
     }).join('');
     var img = r.invoiceImage ? '<img class="rr-inv" alt="صورة الفاتورة" src="' + rrEsc(r.invoiceImage) + '">' : '';
     var d = document.createElement('tr');
-    d.className = 'det';
-    d.innerHTML = '<td colspan="6"><div class="tablebox"><table><thead><tr><th>#</th><th>كود الصنف</th><th>اسم الصنف</th><th>الكمية</th><th>ملحوظة</th></tr></thead><tbody>' + rows + '</tbody></table></div>' + img + '</td>';
+    d.className = 'det'; d._rec = r;
+    d.innerHTML = '<td colspan="6"><div class="tablebox"><table><thead><tr><th>#</th><th>كود الصنف</th><th>اسم الصنف</th><th>الكمية</th></tr></thead><tbody>' + rows + '</tbody></table></div>' + img + '<div class="btns doc-act"><button class="btn" type="button" data-act="print">طباعة</button><button class="btn" type="button" data-act="xlsx">Excel</button><button class="btn" type="button" data-act="pdf">PDF</button><button class="btn" type="button" data-act="txt">TXT</button></div>' + '</td>';
     tr.parentNode.insertBefore(d, tr.nextSibling);
     b.textContent = 'إخفاء';
   });
@@ -1760,11 +1806,11 @@ var BASE_ITEMS = [["6223014800044","شاور كير- فلفت مون 750 مل"],
     var tr = b.closest('tr'), nx = tr.nextElementSibling;
     if (nx && nx.classList.contains('det')) { nx.remove(); b.textContent = 'عرض'; return; }
     var r = this._list[b.dataset.i], rows = (r.items || []).map(function (x, n) {
-      return '<tr><td>' + (n + 1) + '</td><td>' + rrEsc(x.code) + '</td><td>' + rrEsc(x.name) + '</td><td>' + rrEsc(x.qty) + '</td><td>' + rrEsc(x.note) + '</td></tr>';
+      return '<tr><td>' + (n + 1) + '</td><td>' + rrEsc(x.code) + '</td><td>' + rrEsc(x.name) + '</td><td>' + rrEsc(x.qty) + '</td></tr>';
     }).join('');
     var d = document.createElement('tr');
-    d.className = 'det';
-    d.innerHTML = '<td colspan="6"><div class="tablebox"><table><thead><tr><th>#</th><th>كود الصنف</th><th>اسم الصنف</th><th>الكمية</th><th>ملحوظة</th></tr></thead><tbody>' + rows + '</tbody></table></div></td>';
+    d.className = 'det'; d._rec = r;
+    d.innerHTML = '<td colspan="6"><div class="tablebox"><table><thead><tr><th>#</th><th>كود الصنف</th><th>اسم الصنف</th><th>الكمية</th></tr></thead><tbody>' + rows + '</tbody></table></div>' + '<div class="btns doc-act"><button class="btn" type="button" data-act="print">طباعة</button><button class="btn" type="button" data-act="xlsx">Excel</button><button class="btn" type="button" data-act="pdf">PDF</button><button class="btn" type="button" data-act="txt">TXT</button></div>' + '</td>';
     tr.parentNode.insertBefore(d, tr.nextSibling);
     b.textContent = 'إخفاء';
   });
@@ -1778,17 +1824,17 @@ var BASE_ITEMS = [["6223014800044","شاور كير- فلفت مون 750 مل"],
   function rrToday() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function rrExport(list, title, sheet, numLabel, partyLabel, partyFn, filt, file) {
     if (!list || !list.length) return false;
-    var rows = [['أسواق عماد الدين التجارية'], [title], [filt], ['تاريخ التصدير: ' + rrFmt(rrToday())], [], [numLabel, 'التاريخ', partyLabel, 'كود الصنف', 'اسم الصنف', 'الكمية', 'ملحوظة']];
+    var rows = [['أسواق عماد الدين التجارية'], [title], [filt], ['تاريخ التصدير: ' + rrFmt(rrToday())], [], [numLabel, 'التاريخ', partyLabel, 'كود الصنف', 'اسم الصنف', 'الكمية']];
     function sv(v) { return v == null ? '' : String(v); }
     list.forEach(function (r) {
       var items = r.items || [];
-      if (!items.length) rows.push([sv(r.no), rrFmt(r.date), partyFn(r), '', '', '', '']);
+      if (!items.length) rows.push([sv(r.no), rrFmt(r.date), partyFn(r), '', '', '']);
       items.forEach(function (x) {
         var q = Number(x.qty);
-        rows.push([sv(r.no), rrFmt(r.date), partyFn(r), sv(x.code), sv(x.name), (sv(x.qty).trim() === '' || isNaN(q)) ? sv(x.qty) : q, sv(x.note)]);
+        rows.push([sv(r.no), rrFmt(r.date), partyFn(r), sv(x.code), sv(x.name), (sv(x.qty).trim() === '' || isNaN(q)) ? sv(x.qty) : q]);
       });
     });
-    window.exportSheet(rows, sheet, [14, 12, 18, 20, 34, 10, 28], file + '-' + rrToday() + '.xlsx');
+    window.exportSheet(rows, sheet, [14, 12, 18, 20, 44, 10], file + '-' + rrToday() + '.xlsx');
     return true;
   }
   document.getElementById('rrXlsx').addEventListener('click', function () {
@@ -1801,6 +1847,15 @@ var BASE_ITEMS = [["6223014800044","شاور كير- فلفت مون 750 مل"],
   });
   document.getElementById('rrPrint').addEventListener('click', function () { window.print(); });
   document.getElementById('rtPrint').addEventListener('click', function () { window.print(); });
+  ['rrRows', 'rtRows'].forEach(function (id) {
+    document.getElementById(id).addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-act]');
+      if (!b) return;
+      var tr = b.closest('tr.det');
+      if (!tr || !tr._rec) return;
+      if (b.dataset.act === 'print') window.printDoc(tr._rec); else window.exportDoc(tr._rec, b.dataset.act);
+    });
+  });
   function route() {
     var h = (location.hash || '#home').slice(1);
     var fm = h === 'receipt' ? 'receipt' : h === 'transfer-hyper' ? 'hyper' : h === 'transfer-dark' ? 'dark' : null;
