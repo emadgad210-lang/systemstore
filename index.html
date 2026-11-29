@@ -282,7 +282,14 @@
   .rr-act { margin-bottom:12px; }
   .rr-pf { display:none; }
   @media print {
-    .rr-act, .head { display:none !important; }
+    .rr-act, #reportReceipt .head, #reportTransfer .head, #stocktake .head { display:none !important; }
+    #receipt { min-height:0 !important; }
+    #receipt .wrap { align-content:start !important; }
+    #receipt .layout { grid-template-columns:minmax(0,1fr) !important; max-width:none !important; }
+    input[type=date]::-webkit-calendar-picker-indicator { display:none; }
+    input, select { outline:none !important; box-shadow:none !important; border-color:transparent !important; }
+    input[type=number] { -moz-appearance:textfield; appearance:textfield; }
+    input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; display:none; }
     .rr-pf { display:block; margin-bottom:6px; font-weight:600; }
     #rrRows tr.det > td, #rtRows tr.det > td, #rrRows tr.det th, #rtRows tr.det th, #rrRows tr.det td, #rtRows tr.det td { display:table-cell !important; }
     #rrRows tr.det > td, #rtRows tr.det > td { background:#fff; padding:4px 0; }
@@ -331,6 +338,80 @@
   #receipt th:nth-child(5) { width:48px; }
   #receipt td input { width:100%; }
   #receipt td input.name { text-overflow:ellipsis; }
+  dialog.cam { border:1px solid var(--line); border-radius:14px; padding:0; width:min(560px, 96vw); max-height:96vh; background:var(--surface, #fff); color:var(--ink); }
+  dialog.cam::backdrop { background:rgba(0,0,0,.65); }
+  .cam-box { padding:14px 16px 16px; display:grid; gap:10px; }
+  .cam-top { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .cam-view { position:relative; background:#000; border-radius:10px; overflow:hidden; aspect-ratio:4/3; }
+  .cam-view video { width:100%; height:100%; object-fit:cover; display:block; }
+  .cam-frame { position:absolute; inset:22% 7%; border:2px solid rgba(255,255,255,.75); border-radius:10px; pointer-events:none; }
+  .cam-line { position:absolute; left:9%; right:9%; top:50%; height:2px; background:rgba(255,70,70,.9); box-shadow:0 0 8px rgba(255,70,70,.9); pointer-events:none; }
+  .cam-st { text-align:center; font-weight:600; min-height:24px; }
+  .cam-st.bad { color:var(--accent, var(--brand)); }
+  .cam-st.ok { color:#2e7d32; }
+  .cam-name { font-size:1.25rem; font-weight:700; line-height:1.6; }
+  .cam-code { direction:ltr; text-align:right; color:var(--muted); margin-bottom:8px; }
+  .cam-q { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .cam-q label { font-weight:600; }
+  .cam-q input { width:110px; font-size:1.3rem; padding:8px 10px; }
+  .cam-q .btn { padding:10px 16px; }
+  #camChoices { display:grid; gap:6px; margin-bottom:8px; }
+  #camChoices button { text-align:right; }
+  .cam-cnt { text-align:center; color:var(--muted); min-height:20px; }
+  @media (prefers-color-scheme: dark) { .cam-st.ok { color:#6fcf7f; } }
+  .sig { display:none; }
+  @page { margin:0; }
+  @media print {
+    body { padding:12mm 12mm 14mm; }
+    #sigBlock:not([hidden]), #docPrint .sig { display:grid !important; grid-template-columns:repeat(4, 1fr); gap:12px; margin-top:auto; padding-top:36px; break-inside:avoid; }
+    body { display:flex; flex-direction:column; min-height:100vh; box-sizing:border-box; }
+    #receipt:not([hidden]), body.print-doc #docPrint { flex:1; display:flex !important; flex-direction:column; }
+    #receipt .wrap { flex:1; display:flex !important; flex-direction:column; }
+    #receipt .layout { display:flex !important; flex-direction:column; }
+    #receipt .col-main, #receipt .main { flex:1; display:flex; flex-direction:column; }
+    .sig > div { border:0; min-height:90px; padding:0 6px; text-align:center; font-weight:700; color:#000; }
+  }
+  /* ===== إطارات الصفحات + توافق الشاشات ===== */
+  @media screen {
+    #home nav.grid, .sub nav.grid { border:1px solid var(--line); border-radius:18px; background:var(--surface, #fff); padding:20px; box-shadow:0 2px 16px rgba(0,0,0,.07); width:calc(100% - 24px); margin-inline:auto; box-sizing:border-box; }
+    section > .wrap { border:1px solid var(--line); border-radius:18px; background:var(--surface, #fff); box-shadow:0 2px 16px rgba(0,0,0,.07); width:calc(100% - 24px) !important; margin:14px auto !important; box-sizing:border-box; padding:20px 18px 28px; }
+    #home main, .sub { padding-inline:0; }
+    #receipt .wrap, #dataPage .wrap, #stocktake .wrap, #reportReceipt .wrap, #reportTransfer .wrap { flex:0 0 auto !important; align-content:start !important; justify-content:flex-start !important; }
+  }
+  @media (max-width:640px) {
+    #home nav.grid, .sub nav.grid { padding:14px; }
+    section > .wrap { padding:14px 12px 22px; margin:10px auto !important; width:calc(100% - 16px) !important; }
+    input, select, textarea { font-size:16px; }
+    /* نموذج الإذن/الأمر: كل صنف في كارت */
+    #receipt .tablebox { border:0; overflow:visible; background:transparent; }
+    #receipt table, #receipt tbody { display:block; min-width:0 !important; width:100%; }
+    #receipt thead { display:none; }
+    #receipt #rows tr { display:grid; grid-template-columns:1fr 1fr 46px; gap:8px; padding:12px; margin-bottom:10px; border:1px solid var(--line); border-radius:12px; background:var(--surface, #fff); }
+    #receipt #rows td { display:block; padding:0; border:0; width:auto; }
+    #receipt #rows td.n { display:none; }
+    #receipt #rows td:nth-child(2), #receipt #rows td:nth-child(3) { grid-column:1 / -1; }
+    #receipt #rows td:nth-child(4) { grid-column:1 / 3; }
+    #receipt #rows td:nth-child(5) { grid-column:3 / 4; }
+    /* التقارير ورصيد الأصناف: كارت لكل صف */
+    #reportReceipt .wrap > .tablebox, #reportTransfer .wrap > .tablebox, #stocktake .wrap > .tablebox { border:0; overflow:visible; }
+    #reportReceipt .wrap > .tablebox > table, #reportTransfer .wrap > .tablebox > table, #stocktake .wrap > .tablebox > table { min-width:0 !important; display:block; }
+    #reportReceipt .wrap > .tablebox > table > thead, #reportTransfer .wrap > .tablebox > table > thead, #stocktake .wrap > .tablebox > table > thead { display:none; }
+    #rrRows, #rtRows, #stRows { display:block; }
+    #rrRows > tr:not(.det), #rtRows > tr:not(.det) { display:grid; grid-template-columns:1fr 1fr; gap:6px 12px; padding:12px; margin-bottom:10px; border:1px solid var(--line); border-radius:12px; }
+    #rrRows > tr:not(.det) > td, #rtRows > tr:not(.det) > td { display:block; padding:0; border:0; text-align:right; }
+    #rrRows > tr:not(.det) > td:first-child, #rtRows > tr:not(.det) > td:first-child { grid-column:1 / -1; font-size:1.1rem; }
+    #rrRows > tr:not(.det) > td:last-child, #rtRows > tr:not(.det) > td:last-child { grid-column:1 / -1; }
+    #rrRows > tr.det, #rtRows > tr.det { display:block; margin:-4px 0 10px; }
+    #rrRows > tr.det > td, #rtRows > tr.det > td { display:block; }
+    #rrRows td[data-l]::before, #rtRows td[data-l]::before, #stRows td[data-l]::before { content:attr(data-l) ': '; color:var(--muted); font-weight:600; }
+    #stRows > tr { display:grid; grid-template-columns:1fr 1fr; gap:6px 12px; padding:12px; margin-bottom:10px; border:1px solid var(--line); border-radius:12px; }
+    #stRows > tr > td { display:block; padding:0; border:0; text-align:right !important; direction:rtl !important; white-space:normal !important; }
+    #stRows > tr > td:nth-child(2) { grid-column:1 / -1; order:-2; font-weight:700; font-size:1.05rem; }
+    #stRows > tr > td:nth-child(1) { grid-column:1 / -1; order:-1; color:var(--muted); direction:ltr !important; text-align:right !important; }
+    #stRows > tr > td:nth-child(6) { grid-column:1 / -1; font-size:1.1rem; }
+    .rr-act .btn, .dp-card .btn { flex:1 1 auto; }
+    .head { grid-template-columns:1fr !important; }
+  }
 </style>
 </head>
 <body>
@@ -434,10 +515,12 @@
   </div>
 
   <div class="bar addrow">
-    <div class="btns"><button class="btn" id="add" type="button">+ إضافة صنف</button>
+    <div class="btns"><button class="btn main" id="camBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:18px;height:18px;vertical-align:-3px;margin-inline-end:6px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/></svg>مسح بالكاميرا</button>
+      <button class="btn" id="add" type="button">+ إضافة صنف</button>
       <button class="btn" id="addNew" type="button">+ إضافة صنف جديد غير موجود في قائمة الأصناف</button></div>
   </div>
 
+  <div class="sig" id="sigBlock" hidden><div>أمين المخزن</div><div>مندوب التوصيل</div><div>مدخل</div><div>مراجع</div></div>
   <div class="notice" id="invNotice" role="note">
     <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 10v5M12 18v.5"/></svg>تنويه هام</h3>
     <p>يرجى تصوير فاتورة المورد وارفاقها هنا</p>
@@ -645,6 +728,20 @@
 </section>
 
 <div id="docPrint" aria-hidden="true"></div>
+<dialog id="camDlg" class="cam">
+  <div class="cam-box">
+    <div class="cam-top"><b>مسح الباركود بالكاميرا</b><button class="btn" id="camClose" type="button">إغلاق</button></div>
+    <div class="cam-view" id="camView"><video id="camVideo" playsinline muted autoplay></video><div class="cam-frame"></div><div class="cam-line"></div></div>
+    <p class="cam-st" id="camStatus">وجّه الكاميرا ناحية الباركود</p>
+    <div id="camRes" hidden>
+      <div class="cam-name" id="camName"></div>
+      <div class="cam-code" id="camCode"></div>
+      <div id="camChoices"></div>
+      <div class="cam-q"><label for="camQty">الكمية</label><input id="camQty" type="number" min="0" step="any" inputmode="decimal"><button class="btn main" id="camOk" type="button">إضافة</button><button class="btn" id="camSkip" type="button">تخطي</button></div>
+    </div>
+    <p class="cam-cnt" id="camCnt"></p>
+  </div>
+</dialog>
 <dialog id="askDlg">
     <h2 id="askTitle"></h2>
     <p id="askMsg" style="margin-bottom:16px"></p>
@@ -653,6 +750,131 @@
       <button class="btn main" id="askYes" type="button">تأكيد</button>
     </div>
   </dialog>
+<script>
+var BC = (function () {
+  var L = [[3,2,1,1],[2,2,2,1],[2,1,2,2],[1,4,1,1],[1,1,3,2],[1,2,3,1],[1,1,1,4],[1,3,1,2],[1,2,1,3],[3,1,1,2]];
+  var LG = L.slice(); L.forEach(function (p) { LG.push(p.slice().reverse()); });
+  var FIRST = [0x00, 0x0B, 0x0D, 0x0E, 0x13, 0x19, 0x1C, 0x15, 0x16, 0x1A];
+  function variance(c, p, maxInd) {
+    var total = 0, pl = 0, i;
+    for (i = 0; i < c.length; i++) { total += c[i]; pl += p[i]; }
+    if (total < pl) return Infinity;
+    var unit = total / pl, tv = 0; maxInd *= unit;
+    for (i = 0; i < c.length; i++) { var v = Math.abs(c[i] - p[i] * unit); if (v > maxInd) return Infinity; tv += v; }
+    return tv / total;
+  }
+  function digit(r, o, pats) {
+    var c = [r[o], r[o + 1], r[o + 2], r[o + 3]], best = -1, bv = 0.48, i;
+    for (i = 0; i < pats.length; i++) { var v = variance(c, pats[i], 0.7); if (v < bv) { bv = v; best = i; } }
+    return best;
+  }
+  function guard(r, o, n) {
+    if (o + n > r.length) return false;
+    var a = [], p = [], i;
+    for (i = 0; i < n; i++) { a.push(r[o + i]); p.push(1); }
+    return variance(a, p, 0.7) < 0.48;
+  }
+  function checkEAN(s) {
+    var n = s.length, sum = 0, i;
+    for (i = 0; i < n - 1; i++) { var d = +s[n - 2 - i]; sum += d * (i % 2 === 0 ? 3 : 1); }
+    return (10 - sum % 10) % 10 === +s[n - 1];
+  }
+  function tryAt(r, i) {
+    if (i + 3 > r.length || !guard(r, i, 3)) return null;
+    var unit = (r[i] + r[i + 1] + r[i + 2]) / 3;
+    if (i > 0 && r[i - 1] < unit * 2) return null;
+    var pos = i + 3, s = '', lg = 0, k, d;
+    // EAN-13
+    if (pos + 24 + 5 + 24 + 3 <= r.length) {
+      var ok = true;
+      for (k = 0; k < 6; k++) {
+        d = digit(r, pos, LG);
+        if (d < 0) { ok = false; break; }
+        if (d >= 10) { lg |= 1 << (5 - k); d -= 10; }
+        s += d; pos += 4;
+      }
+      if (ok && guard(r, pos, 5)) {
+        pos += 5;
+        var right = '';
+        for (k = 0; k < 6; k++) { d = digit(r, pos, L); if (d < 0) { ok = false; break; } right += d; pos += 4; }
+        if (ok && guard(r, pos, 3)) {
+          var first = FIRST.indexOf(lg);
+          if (first >= 0) {
+            var full = first + s + right;
+            if (checkEAN(full)) return full.charAt(0) === '0' ? { text: full.slice(1), format: 'upc_a' } : { text: full, format: 'ean_13' };
+          }
+        }
+      }
+    }
+    // EAN-8
+    pos = i + 3; s = '';
+    if (pos + 16 + 5 + 16 + 3 <= r.length) {
+      var ok8 = true;
+      for (k = 0; k < 4; k++) { d = digit(r, pos, L); if (d < 0) { ok8 = false; break; } s += d; pos += 4; }
+      if (ok8 && guard(r, pos, 5)) {
+        pos += 5;
+        for (k = 0; k < 4; k++) { d = digit(r, pos, L); if (d < 0) { ok8 = false; break; } s += d; pos += 4; }
+        if (ok8 && guard(r, pos, 3) && checkEAN(s)) return { text: s, format: 'ean_8' };
+      }
+    }
+    return null;
+  }
+  function runsOf(bin) {
+    var r = [], n = bin.length, i = 0;
+    while (i < n && !bin[i]) i++;
+    while (i < n) { var v = bin[i], j = i; while (j < n && bin[j] === v) j++; r.push(j - i); i = j; }
+    return r; // r[0] dark
+  }
+  function decodeRuns(r) {
+    var i, res;
+    for (i = 0; i + 3 <= r.length; i += 2) { res = tryAt(r, i); if (res) return res; }
+    var rev = r.slice().reverse();
+    if (r.length % 2 === 0) rev.shift();
+    for (i = 0; i + 3 <= rev.length; i += 2) { res = tryAt(rev, i); if (res) return res; }
+    return null;
+  }
+  function decodeLine(g) {
+    var n = g.length, i, lo = 255, hi = 0, s = new Float32Array(n);
+    for (i = 0; i < n; i++) { s[i] = (g[Math.max(0, i - 1)] + 2 * g[i] + g[Math.min(n - 1, i + 1)]) / 4; }
+    var sorted = Array.prototype.slice.call(s).sort(function (a, b) { return a - b; });
+    lo = sorted[Math.floor(n * 0.05)]; hi = sorted[Math.floor(n * 0.95)];
+    if (hi - lo < 35) return null;
+    var bin = new Uint8Array(n), res, mid = (lo + hi) / 2;
+    for (i = 0; i < n; i++) bin[i] = s[i] < mid ? 1 : 0;
+    res = decodeRuns(runsOf(bin)); if (res) return res;
+    // local adaptive threshold
+    var w = Math.max(15, Math.floor(n / 12)), acc = new Float64Array(n + 1);
+    for (i = 0; i < n; i++) acc[i + 1] = acc[i] + s[i];
+    for (i = 0; i < n; i++) {
+      var a = Math.max(0, i - w), b = Math.min(n, i + w + 1), avg = (acc[b] - acc[a]) / (b - a);
+      bin[i] = s[i] < avg * 0.93 ? 1 : 0;
+    }
+    return decodeRuns(runsOf(bin));
+  }
+  function decodeGray(gray, w, h) {
+    var y, x, row = new Float32Array(w), res, col;
+    var ys = [], k;
+    for (k = 0; k < 21; k++) ys.push(Math.floor(h * (0.12 + 0.76 * (k / 20))));
+    ys.sort(function (a, b) { return Math.abs(a - h / 2) - Math.abs(b - h / 2); });
+    for (k = 0; k < ys.length; k++) {
+      y = ys[k];
+      for (x = 0; x < w; x++) row[x] = (gray[Math.max(0, y - 1) * w + x] + gray[y * w + x] + gray[Math.min(h - 1, y + 1) * w + x]) / 3;
+      res = decodeLine(row); if (res) return res;
+    }
+    col = new Float32Array(h);
+    var xs = [];
+    for (k = 0; k < 13; k++) xs.push(Math.floor(w * (0.12 + 0.76 * (k / 12))));
+    xs.sort(function (a, b) { return Math.abs(a - w / 2) - Math.abs(b - w / 2); });
+    for (k = 0; k < xs.length; k++) {
+      x = xs[k];
+      for (y = 0; y < h; y++) col[y] = (gray[y * w + Math.max(0, x - 1)] + gray[y * w + x] + gray[y * w + Math.min(w - 1, x + 1)]) / 3;
+      res = decodeLine(col); if (res) return res;
+    }
+    return null;
+  }
+  return { decodeGray: decodeGray, decodeLine: decodeLine };
+})();
+</script>
 <script>
 var FR = (function () {
   function u16(b, o) { return b[o] | (b[o + 1] << 8); }
@@ -905,6 +1127,7 @@ var BASE_ITEMS = [["6223014800044","شاور كير- فلفت مون 750 مل"],
     sec.querySelector('label[for="no"]').textContent = MODE.numLabel;
     sec.querySelector('.combo').hidden = !MODE.supplier;
     $('invNotice').hidden = !MODE.supplier;
+    $('sigBlock').hidden = MODE.supplier;
     $('addNew').style.display = MODE.supplier ? '' : 'none';
     $('trNotice').hidden = MODE.supplier;
     $('trDest').textContent = MODE.destName || '';
@@ -929,9 +1152,9 @@ var BASE_ITEMS = [["6223014800044","شاور كير- فلفت مون 750 مل"],
     var tr = document.createElement('tr');
     tr.innerHTML =
       '<td class="n"></td>' +
-      '<td><input class="code" aria-label="كود الصنف" autocomplete="off"></td>' +
-      '<td><input class="name" aria-label="اسم الصنف" list="dlNames"></td>' +
-      '<td><input class="qty" type="number" min="0" step="any" inputmode="decimal" aria-label="الكمية"></td>' +
+      '<td><input class="code" aria-label="كود الصنف" placeholder="كود الصنف" autocomplete="off"></td>' +
+      '<td><input class="name" aria-label="اسم الصنف" placeholder="اسم الصنف" list="dlNames"></td>' +
+      '<td><input class="qty" type="number" min="0" step="any" inputmode="decimal" aria-label="الكمية" placeholder="الكمية"></td>' +
       '<td><button class="del" type="button" aria-label="حذف الصنف">×</button></td>';
     $('rows').appendChild(tr);
     if (p) {
@@ -1202,7 +1425,7 @@ var BASE_ITEMS = [["6223014800044","شاور كير- فلفت مون 750 مل"],
       function finish() {
         var iw = W - 2 * M, sc = im ? Math.min(1, iw / im.width) : 0;
         var dw = im ? Math.round(im.width * sc) : 0, dh = im ? Math.round(im.height * sc) : 0;
-        var H = 400 + RH * r.items.length + (im ? 110 + dh : 0) + 60;
+        var baseH = 400 + RH * r.items.length + (im ? 110 + dh : 0) + 60, SIG = MODE.supplier ? 0 : 200, H = baseH + SIG;
         var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
         var c = cv.getContext('2d');
         c.fillStyle = '#fff'; c.fillRect(0, 0, W, H);
@@ -1242,6 +1465,14 @@ var BASE_ITEMS = [["6223014800044","شاور كير- فلفت مون 750 مل"],
           c.fillText('صورة فاتورة المورد', W - M, y);
           c.drawImage(im, W - M - dw, y + 30, dw, dh);
           c.strokeStyle = '#E4D6D7'; c.lineWidth = 2; c.strokeRect(W - M - dw, y + 30, dw, dh);
+        }
+        if (SIG) {
+          var labels = ['أمين المخزن', 'مندوب التوصيل', 'مدخل', 'مراجع'], gap = 24, bw = (W - 2 * M - 3 * gap) / 4, sy = baseH + 10, bi;
+          c.strokeStyle = '#777'; c.lineWidth = 2; c.textAlign = 'center'; c.font = '700 26px ' + FONT;
+          for (bi = 0; bi < 4; bi++) {
+            var bx = W - M - bw * (bi + 1) - gap * bi;
+            c.fillStyle = '#2B2B2B'; c.fillText(labels[bi], bx + bw / 2, sy + 34);
+          }
         }
         done(cv);
       }
@@ -1287,7 +1518,7 @@ var BASE_ITEMS = [["6223014800044","شاور كير- فلفت مون 750 مل"],
     var h = '<p class="dm"><b>' + esc(m.numLabel) + ':</b> ' + esc(r.no) + '</p><p class="dm"><b>التاريخ:</b> ' + esc(r.date) + '</p><p class="dm"><b>' + esc(m.partyLabel) + ':</b> ' + esc(m.supplier ? r.supplier : m.destName) + '</p>' +
       '<div class="tablebox"><table><thead><tr><th>#</th><th>كود الصنف</th><th>اسم الصنف</th><th>الكمية</th></tr></thead><tbody>' +
       items.map(function (x, n) { return '<tr><td>' + (n + 1) + '</td><td>' + esc(x.code == null ? '' : x.code) + '</td><td>' + esc(x.name == null ? '' : x.name) + '</td><td>' + esc(x.qty == null ? '' : x.qty) + '</td></tr>'; }).join('') +
-      '</tbody></table></div>' + (r.invoiceImage ? '<img alt="صورة الفاتورة" src="' + esc(r.invoiceImage) + '">' : '');
+      '</tbody></table></div>' + (m.supplier ? '' : '<div class="sig"><div>أمين المخزن</div><div>مندوب التوصيل</div><div>مدخل</div><div>مراجع</div></div>') + (r.invoiceImage ? '<img alt="صورة الفاتورة" src="' + esc(r.invoiceImage) + '">' : '');
     $('docPrint').innerHTML = h;
     var prev = document.body.getAttribute('data-print-title');
     document.body.setAttribute('data-print-title', 'أسواق عماد الدين التجارية — ' + m.title);
@@ -1686,6 +1917,7 @@ var BASE_ITEMS = [["6223014800044","شاور كير- فلفت مون 750 مل"],
       h += '<tr><td>' + esc(r.code) + '</td><td>' + esc(r.name) + (r.extra ? ' <span class="ex">(خارج القايمة)</span>' : '') + '</td><td>' + fmtN(r.open) + '</td><td>' + fmtN(r.inn) + '</td><td>' + fmtN(r.out) + '</td><td class="bal' + (r.bal < 0 ? ' neg' : '') + '">' + fmtN(r.bal) + '</td></tr>';
     }
     $('stRows').innerHTML = h;
+    if (window.labelRows) window.labelRows($('stRows'), ['', '', 'الافتتاحي', 'وارد', 'صادر', 'الرصيد']);
     $('stMore').hidden = v.length <= n;
     $('stMore').textContent = 'عرض المزيد (' + (v.length - n).toLocaleString('en') + ' صنف تاني)';
     $('stSum').textContent = v.length ? 'عدد الأصناف: ' + v.length.toLocaleString('en') + (v.length > n ? ' — معروض: ' + n.toLocaleString('en') : '') : 'مفيش أصناف مطابقة.';
@@ -1722,6 +1954,122 @@ var BASE_ITEMS = [["6223014800044","شاور كير- فلفت مون 750 مل"],
     if (ST.view.length > 3000) ask('طباعة رصيد الأصناف', 'هتتطبع ' + ST.view.length.toLocaleString('en') + ' صنف (صفحات كتير). الأحسن تفلتر أو تصدّر Excel. تكمل الطباعة؟', 'طباعة', go); else go();
   });
 
+  /* ===== مسح الباركود بالكاميرا ===== */
+  var CAM = { stream: null, timer: null, det: null, paused: false, on: false, votes: [], ignore: {}, cur: null, added: 0, cv: null, cx: null };
+  function camSay(t, cls) { var e = $('camStatus'); e.textContent = t; e.className = 'cam-st' + (cls ? ' ' + cls : ''); }
+  function camBeep() {
+    try {
+      var A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+      CAM.ac = CAM.ac || new A(); var o = CAM.ac.createOscillator(), g = CAM.ac.createGain();
+      o.type = 'sine'; o.frequency.value = 1000; g.gain.value = 0.15; o.connect(g); g.connect(CAM.ac.destination); o.start(); o.stop(CAM.ac.currentTime + 0.12);
+    } catch (e) {}
+    try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) {}
+  }
+  function camStop() {
+    CAM.on = false; clearTimeout(CAM.timer);
+    if (CAM.stream) { CAM.stream.getTracks().forEach(function (t) { t.stop(); }); CAM.stream = null; }
+    $('camVideo').srcObject = null;
+  }
+  function camClose() { camStop(); if ($('camDlg').open) $('camDlg').close(); }
+  function camResume(delay) { setTimeout(function () { CAM.paused = false; CAM.votes = []; camSay('وجّه الكاميرا ناحية الباركود'); }, delay || 0); }
+  function camShow(items, code) {
+    CAM.cur = items[0];
+    $('camRes').hidden = false;
+    $('camCode').textContent = code;
+    var ch = $('camChoices'); ch.innerHTML = '';
+    function pick(it) { CAM.cur = it; $('camName').textContent = it.name; $('camCode').textContent = it.code; }
+    pick(items[0]);
+    if (items.length > 1) {
+      camSay('الكود ده مسجل على ' + items.length + ' أصناف، اختار الصنف الصح', 'bad');
+      items.forEach(function (it) { var b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = it.name; b.addEventListener('click', function () { pick(it); camSay('تمام، اكتب الكمية', 'ok'); $('camQty').focus(); }); ch.appendChild(b); });
+    } else camSay('اكتب الكمية واضغط إضافة', 'ok');
+    $('camQty').value = ''; setTimeout(function () { $('camQty').focus(); }, 50);
+  }
+  function camHandle(text) {
+    var now = Date.now();
+    if (CAM.ignore[text] && CAM.ignore[text] > now) return;
+    CAM.paused = true; camBeep();
+    var found = lookupCode(text);
+    if (!found.length) { camSay('الكود ' + text + ' مش موجود في قائمة الأصناف', 'bad'); CAM.ignore[text] = now + 2500; camResume(1600); return; }
+    camShow(found, text);
+  }
+  function camRead(text) {
+    var now = Date.now(), n = 0;
+    CAM.votes = CAM.votes.filter(function (v) { return now - v.t < 1500; });
+    CAM.votes.push({ s: text, t: now });
+    CAM.votes.forEach(function (v) { if (v.s === text) n++; });
+    if (n >= 2) { CAM.votes = []; camHandle(text); }
+  }
+  function camTick() {
+    if (!CAM.on) return;
+    var v = $('camVideo');
+    if (!CAM.paused && v.readyState >= 2 && v.videoWidth) {
+      var sc = Math.min(1, 960 / v.videoWidth), w = Math.round(v.videoWidth * sc), h = Math.round(v.videoHeight * sc);
+      CAM.cv = CAM.cv || document.createElement('canvas');
+      if (CAM.cv.width !== w) { CAM.cv.width = w; CAM.cv.height = h; CAM.cx = CAM.cv.getContext('2d', { willReadFrequently: true }); }
+      CAM.cx.drawImage(v, 0, 0, w, h);
+      var go = function () {
+        var d = CAM.cx.getImageData(0, 0, w, h).data, g = new Uint8Array(w * h), i;
+        for (i = 0; i < g.length; i++) g[i] = (d[i * 4] * 77 + d[i * 4 + 1] * 150 + d[i * 4 + 2] * 29) >> 8;
+        var r = BC.decodeGray(g, w, h);
+        if (r) camRead(r.text);
+        CAM.timer = setTimeout(camTick, 70);
+      };
+      if (CAM.det) {
+        CAM.det.detect(CAM.cv).then(function (res) { if (res && res.length && res[0].rawValue) { camRead(res[0].rawValue); CAM.timer = setTimeout(camTick, 70); } else go(); }).catch(function () { go(); });
+        return;
+      }
+      go(); return;
+    }
+    CAM.timer = setTimeout(camTick, 120);
+  }
+  function camOpen() {
+    var dlg = $('camDlg');
+    $('camRes').hidden = true; $('camCnt').textContent = CAM.added ? 'اتضاف في الجلسة دي: ' + CAM.added + ' صنف' : '';
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      dlg.showModal(); camSay('الكاميرا مش متاحة هنا. لازم الصفحة تتفتح من رابط https أو من ملف على الجهاز، ومن متصفح حديث (Chrome أو Safari).', 'bad'); return;
+    }
+    dlg.showModal(); camSay('جاري تشغيل الكاميرا...');
+    navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } }).then(function (st) {
+      if (!dlg.open) { st.getTracks().forEach(function (t) { t.stop(); }); return; }
+      CAM.stream = st; var v = $('camVideo'); v.srcObject = st;
+      try { var tr = st.getVideoTracks()[0], caps = tr.getCapabilities ? tr.getCapabilities() : {}; if (caps.focusMode && caps.focusMode.indexOf('continuous') >= 0) tr.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(function () {}); } catch (e) {}
+      try { if ('BarcodeDetector' in window) CAM.det = new window.BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39'] }); } catch (e) { CAM.det = null; }
+      v.play && v.play().catch(function () {});
+      CAM.on = true; CAM.paused = false; CAM.votes = []; camSay('وجّه الكاميرا ناحية الباركود');
+      camTick();
+    }).catch(function (e) {
+      camSay(e && e.name === 'NotAllowedError' ? 'الكاميرا مرفوضة. اسمح للصفحة باستخدام الكاميرا من إعدادات المتصفح وجرّب تاني.' : 'ماقدرتش أشغّل الكاميرا (' + (e && e.name || 'خطأ') + ').', 'bad');
+    });
+  }
+  function camAdd() {
+    var it = CAM.cur, q = parseFloat($('camQty').value);
+    if (!it) return;
+    if (!(q > 0)) { camSay('اكتب كمية أكبر من صفر', 'bad'); $('camQty').focus(); return; }
+    var key = keyOf(it.code), rows = $('rows').children, tr = null, i;
+    for (i = 0; i < rows.length; i++) { if (rows[i].querySelector('.code').value.trim() && keyOf(rows[i].querySelector('.code').value) === key) { tr = rows[i]; break; } }
+    if (tr) tr.querySelector('.qty').value = rnd((parseFloat(tr.querySelector('.qty').value) || 0) + q);
+    else {
+      var last = rows[rows.length - 1];
+      tr = (last && !last.querySelector('.code').value.trim() && !last.querySelector('.name').value.trim() && !last.querySelector('.qty').value) ? last : addRow();
+      tr.querySelector('.code').value = it.code; tr.querySelector('.name').value = it.name; tr.querySelector('.qty').value = q;
+    }
+    CAM.added++; CAM.ignore[key] = Date.now() + 2000; CAM.ignore[it.code] = Date.now() + 2000;
+    $('camCnt').textContent = 'اتضاف في الجلسة دي: ' + CAM.added + ' صنف';
+    $('camRes').hidden = true; CAM.cur = null;
+    camSay('اتضاف: ' + it.name + ' × ' + q, 'ok'); clearMsg();
+    camResume(900);
+  }
+  function camSkip() { var c = CAM.cur; CAM.cur = null; $('camRes').hidden = true; if (c) { CAM.ignore[c.code] = Date.now() + 2000; } camResume(300); }
+  $('camBtn').addEventListener('click', camOpen);
+  $('camClose').addEventListener('click', camClose);
+  $('camDlg').addEventListener('close', camStop);
+  $('camDlg').addEventListener('cancel', function () { camStop(); });
+  $('camOk').addEventListener('click', camAdd);
+  $('camSkip').addEventListener('click', camSkip);
+  $('camQty').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); camAdd(); } });
+  document.addEventListener('visibilitychange', function () { if (document.hidden && $('camDlg').open) camClose(); });
+
   applyMode();
   reset();
 })();
@@ -1751,6 +2099,7 @@ var BASE_ITEMS = [["6223014800044","شاور كير- فلفت مون 750 مل"],
         '</td><td><button class="btn" type="button" data-i="' + i + '">عرض</button></td></tr>';
     }).join('');
     tb._list = list;
+    labelRows(tb, ['', 'التاريخ', 'المورد', 'عدد الأصناف', 'إجمالي الكمية']);
     var fl = rrFilt(f, t, q, ''); tb._filt = fl; document.getElementById('rrPf').textContent = fl;
     document.getElementById('rrEmpty').hidden = list.length > 0;
     document.getElementById('rrEmpty').textContent = all.length ? 'مفيش أذونات مطابقة للبحث.' : 'مفيش أذونات مترحّلة لسه.';
@@ -1792,6 +2141,7 @@ var BASE_ITEMS = [["6223014800044","شاور كير- فلفت مون 750 مل"],
         '</td><td><button class="btn" type="button" data-i="' + i + '">عرض</button></td></tr>';
     }).join('');
     tb._list = list;
+    labelRows(tb, ['', 'التاريخ', 'الوجهة', 'عدد الأصناف', 'إجمالي الكمية']);
     var fl = rrFilt(f, t, q, dsel ? document.getElementById('rtDest').selectedOptions[0].textContent : ''); tb._filt = fl; document.getElementById('rtPf').textContent = fl;
     document.getElementById('rtEmpty').hidden = list.length > 0;
     document.getElementById('rtEmpty').textContent = all.length ? 'مفيش أوامر مطابقة للبحث.' : 'مفيش أوامر تحويل مترحّلة لسه.';
@@ -1814,6 +2164,13 @@ var BASE_ITEMS = [["6223014800044","شاور كير- فلفت مون 750 مل"],
     tr.parentNode.insertBefore(d, tr.nextSibling);
     b.textContent = 'إخفاء';
   });
+  function labelRows(tb, labels) {
+    Array.prototype.forEach.call(tb.children, function (tr) {
+      if (tr.classList.contains('det')) return;
+      Array.prototype.forEach.call(tr.children, function (td, i) { if (labels[i]) td.setAttribute('data-l', labels[i]); });
+    });
+  }
+  window.labelRows = labelRows;
   function rrFilt(f, t, q, dest) {
     var a = [];
     if (dest) a.push('الوجهة: ' + dest);
