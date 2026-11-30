@@ -415,8 +415,17 @@
   .cam-pad { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-top:10px; direction:ltr; }
   .cam-pad button { font-size:1.5rem; padding:12px 0; border:1px solid var(--line); border-radius:12px; background:var(--surface, #fff); color:var(--ink); font-family:inherit; }
   .cam-pad button:active { background:var(--soft); }
-  @media (pointer:fine) { .cam-pad { display:none; } }
   @media (max-height:860px) and (pointer:coarse) { .cam-view { aspect-ratio:auto; height:28vh; } .cam-pad button { padding:9px 0; } .cam-box { gap:6px; padding:10px 12px 12px; } }
+  .numpad { position:fixed; left:0; right:0; bottom:0; z-index:60; display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; direction:ltr; padding:8px 10px calc(8px + env(safe-area-inset-bottom, 0px)); background:var(--surface, #fff); border-top:2px solid var(--line); box-shadow:0 -6px 20px rgba(0,0,0,.35); }
+  .numpad[hidden] { display:none; }
+  .numpad button { font-size:1.35rem; padding:13px 2px; border:1px solid var(--line); border-radius:12px; background:var(--surface, #fff); color:var(--ink); font-family:inherit; }
+  .numpad button:active { background:var(--soft); }
+  .numpad button.act { background:var(--brand); color:#fff; border-color:var(--brand); font-size:1.05rem; }
+  .numpad button[data-k="hide"], .numpad button[data-k="clear"], .numpad button[data-k="sys"] { font-size:.9rem; }
+  body.has-pad { padding-bottom:300px; }
+  @media print { .numpad { display:none !important; } body.has-pad { padding-bottom:0; } }
+  .cam-pad { display:none; }
+  .cam.cam-touch .cam-pad { display:grid; }
 </style>
 </head>
 <body>
@@ -732,6 +741,12 @@
   <div class="wrap"><p>الصفحة دي لسه ماتبنتش، هنبنيها في الخطوة الجاية.</p></div>
 </section>
 
+<div id="numPad" class="numpad" hidden>
+  <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" data-k="del" aria-label="مسح رقم">⌫</button>
+  <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="next" class="act">التالي</button>
+  <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" data-k="hide">إخفاء</button>
+  <button type="button" data-k=".">.</button><button type="button" data-k="0">0</button><button type="button" data-k="clear">مسح</button><button type="button" data-k="sys">كيبورد الجهاز</button>
+</div>
 <div id="docPrint" aria-hidden="true"></div>
 <dialog id="camDlg" class="cam">
   <div class="cam-box">
@@ -2089,7 +2104,6 @@ var BASE_ITEMS = [["6223014800044","شاور كير- فلفت مون 750 مل"],
     if (c !== e.target.value) e.target.value = c;
   });
   $('camQty').addEventListener('input', function () { var c = cleanQty(this.value); if (c !== this.value) this.value = c; });
-  if (window.matchMedia && window.matchMedia('(pointer:coarse)').matches) $('camQty').setAttribute('inputmode', 'none');
   $('camPad').addEventListener('pointerdown', function (e) { e.preventDefault(); });
   $('camPad').addEventListener('click', function (e) {
     var b = e.target.closest('button[data-k]');
@@ -2110,6 +2124,47 @@ var BASE_ITEMS = [["6223014800044","شاور كير- فلفت مون 750 مل"],
     if (el.tagName !== 'INPUT') return;
     if (el._wasFocused) { el._wasFocused = false; el.blur(); el.focus(); }
     if (el.classList.contains('qty')) { try { el.select(); } catch (x) {} }
+  });
+
+  /* ===== لوحة أرقام على الشاشة لخانة الكمية ===== */
+  var PAD = { el: null, sys: false };
+  function isTouchy() {
+    var m = window.matchMedia ? function (q) { return window.matchMedia(q).matches; } : function () { return false; };
+    return m('(pointer:coarse)') || m('(hover:none)') || (navigator.maxTouchPoints > 0 && window.innerWidth < 900) || window.innerWidth < 600;
+  }
+  var TOUCHY = isTouchy();
+  if (TOUCHY) $('camDlg').classList.add('cam-touch');
+  if (TOUCHY) $('camQty').setAttribute('inputmode', 'none');
+  function padHide() { $('numPad').hidden = true; document.body.classList.remove('has-pad'); }
+  function padShow(inp) {
+    PAD.el = inp;
+    if (!PAD.sys) inp.setAttribute('inputmode', 'none');
+    $('numPad').hidden = false; document.body.classList.add('has-pad');
+    setTimeout(function () { try { inp.scrollIntoView({ block: 'center' }); } catch (e) {} }, 60);
+  }
+  $('rows').addEventListener('focusin', function (e) {
+    if (TOUCHY && !PAD.sys && e.target.classList && e.target.classList.contains('qty')) padShow(e.target);
+  });
+  $('rows').addEventListener('focusout', function (e) {
+    if (!e.target.classList || !e.target.classList.contains('qty')) return;
+    setTimeout(function () {
+      var a = document.activeElement;
+      if (!(a && a.classList && a.classList.contains('qty') && !PAD.sys)) padHide();
+    }, 160);
+  });
+  $('numPad').addEventListener('pointerdown', function (e) { e.preventDefault(); });
+  $('numPad').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-k]'), el = PAD.el;
+    if (!b || !el) return;
+    var k = b.dataset.k;
+    function fire() { el.dispatchEvent(new Event('input', { bubbles: true })); }
+    if (k === 'del') { el.value = el.value.slice(0, -1); fire(); }
+    else if (k === 'clear') { el.value = ''; fire(); }
+    else if (k === '.') { if (el.value.indexOf('.') < 0) { el.value = (el.value || '0') + '.'; fire(); } }
+    else if (k === 'hide') { el.blur(); padHide(); }
+    else if (k === 'sys') { PAD.sys = true; el.setAttribute('inputmode', 'decimal'); padHide(); el.blur(); el.focus(); }
+    else if (k === 'next') { el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); }
+    else if (el.value.length < 9) { el.value += k; fire(); }
   });
 
   applyMode();
