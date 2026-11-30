@@ -412,6 +412,11 @@
     .rr-act .btn, .dp-card .btn { flex:1 1 auto; }
     .head { grid-template-columns:1fr !important; }
   }
+  .cam-pad { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-top:10px; direction:ltr; }
+  .cam-pad button { font-size:1.5rem; padding:12px 0; border:1px solid var(--line); border-radius:12px; background:var(--surface, #fff); color:var(--ink); font-family:inherit; }
+  .cam-pad button:active { background:var(--soft); }
+  @media (pointer:fine) { .cam-pad { display:none; } }
+  @media (max-height:860px) and (pointer:coarse) { .cam-view { aspect-ratio:auto; height:28vh; } .cam-pad button { padding:9px 0; } .cam-box { gap:6px; padding:10px 12px 12px; } }
 </style>
 </head>
 <body>
@@ -737,7 +742,8 @@
       <div class="cam-name" id="camName"></div>
       <div class="cam-code" id="camCode"></div>
       <div id="camChoices"></div>
-      <div class="cam-q"><label for="camQty">الكمية</label><input id="camQty" type="number" min="0" step="any" inputmode="decimal"><button class="btn main" id="camOk" type="button">إضافة</button><button class="btn" id="camSkip" type="button">تخطي</button></div>
+      <div class="cam-q"><label for="camQty">الكمية</label><input id="camQty" type="text" inputmode="decimal" autocomplete="off" placeholder="0"><button class="btn main" id="camOk" type="button">إضافة</button><button class="btn" id="camSkip" type="button">تخطي</button></div>
+      <div class="cam-pad" id="camPad"><button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" data-k=".">.</button><button type="button" data-k="0">0</button><button type="button" data-k="del" aria-label="مسح">⌫</button></div>
     </div>
     <p class="cam-cnt" id="camCnt"></p>
   </div>
@@ -1154,7 +1160,7 @@ var BASE_ITEMS = [["6223014800044","شاور كير- فلفت مون 750 مل"],
       '<td class="n"></td>' +
       '<td><input class="code" aria-label="كود الصنف" placeholder="كود الصنف" autocomplete="off"></td>' +
       '<td><input class="name" aria-label="اسم الصنف" placeholder="اسم الصنف" list="dlNames"></td>' +
-      '<td><input class="qty" type="number" min="0" step="any" inputmode="decimal" aria-label="الكمية" placeholder="الكمية"></td>' +
+      '<td><input class="qty" type="text" inputmode="decimal" enterkeyhint="next" autocomplete="off" pattern="[0-9]*[.]?[0-9]*" aria-label="الكمية" placeholder="الكمية"></td>' +
       '<td><button class="del" type="button" aria-label="حذف الصنف">×</button></td>';
     $('rows').appendChild(tr);
     if (p) {
@@ -2069,6 +2075,30 @@ var BASE_ITEMS = [["6223014800044","شاور كير- فلفت مون 750 مل"],
   $('camSkip').addEventListener('click', camSkip);
   $('camQty').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); camAdd(); } });
   document.addEventListener('visibilitychange', function () { if (document.hidden && $('camDlg').open) camClose(); });
+
+  /* ===== كتابة الكمية: أرقام فقط + كيبورد الأرقام ===== */
+  function cleanQty(v) {
+    v = String(v).replace(/[\u0660-\u0669]/g, function (d) { return d.charCodeAt(0) - 0x660; }).replace(/[\u06F0-\u06F9]/g, function (d) { return d.charCodeAt(0) - 0x6F0; });
+    v = v.replace(/[\u066B\u066C,]/g, '.').replace(/[^0-9.]/g, '');
+    var p = v.indexOf('.');
+    return p < 0 ? v : v.slice(0, p + 1) + v.slice(p + 1).replace(/\./g, '');
+  }
+  $('rows').addEventListener('input', function (e) {
+    if (!e.target.classList.contains('qty')) return;
+    var c = cleanQty(e.target.value);
+    if (c !== e.target.value) e.target.value = c;
+  });
+  $('camQty').addEventListener('input', function () { var c = cleanQty(this.value); if (c !== this.value) this.value = c; });
+  if (window.matchMedia && window.matchMedia('(pointer:coarse)').matches) $('camQty').setAttribute('inputmode', 'none');
+  $('camPad').addEventListener('pointerdown', function (e) { e.preventDefault(); });
+  $('camPad').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-k]');
+    if (!b) return;
+    var q = $('camQty'), k = b.dataset.k;
+    if (k === 'del') q.value = q.value.slice(0, -1);
+    else if (k === '.') { if (q.value.indexOf('.') < 0) q.value = (q.value || '0') + '.'; }
+    else if (q.value.length < 9) q.value += k;
+  });
 
   applyMode();
   reset();
