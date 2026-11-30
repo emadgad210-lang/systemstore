@@ -2100,6 +2100,18 @@ var BASE_ITEMS = [["6223014800044","شاور كير- فلفت مون 750 مل"],
     else if (q.value.length < 9) q.value += k;
   });
 
+  /* ===== إعادة فتح الكيبورد لو الحقل متفعّل والكيبورد مقفول ===== */
+  $('rows').addEventListener('pointerdown', function (e) {
+    var el = e.target;
+    if (el.tagName === 'INPUT') el._wasFocused = (document.activeElement === el);
+  });
+  $('rows').addEventListener('click', function (e) {
+    var el = e.target;
+    if (el.tagName !== 'INPUT') return;
+    if (el._wasFocused) { el._wasFocused = false; el.blur(); el.focus(); }
+    if (el.classList.contains('qty')) { try { el.select(); } catch (x) {} }
+  });
+
   applyMode();
   reset();
 })();
