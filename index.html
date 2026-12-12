@@ -367,6 +367,12 @@
     #receipt:has(#sigBlock:not([hidden])) .col-main, body.print-doc #docPrint:has(.sig) { display:flex !important; flex-direction:column; min-height:calc(100vh - 26mm - 60px); }
     #sigBlock:not([hidden]), #docPrint .sig { margin-top:auto !important; padding-top:24px; }
   }
+  @media print {
+    body.print-img { padding:0 !important; margin:0; }
+    body.print-img::before { display:none !important; }
+    body.print-img #docPrint img.pg { display:block; width:210mm; max-width:100%; height:296mm; margin:0; border:0; break-after:page; }
+    body.print-img #docPrint img.pg:last-child { break-after:auto; }
+  }
 </style>
 </head>
 <body>
@@ -1380,7 +1386,9 @@ var BASE_ITEMS = [["000506","توت اسمر بالطبق"],["6223001342762","و
       function finish() {
         var iw = W - 2 * M, sc = im ? Math.min(1, iw / im.width) : 0;
         var dw = im ? Math.round(im.width * sc) : 0, dh = im ? Math.round(im.height * sc) : 0;
-        var baseH = 400 + RH * r.items.length + (im ? 110 + dh : 0) + 60, SIG = MODE.supplier ? 0 : 250, PH = Math.round(W * 842 / 595), H = SIG ? Math.ceil((baseH + SIG) / PH) * PH : baseH;
+        var baseH = 400 + RH * r.items.length + (im ? 110 + dh : 0) + 60, SIG = MODE.supplier ? 0 : 250, PH = Math.round(W * 842 / 595), yy = 370 + RH;
+        var ys = r.items.map(function () { if (SIG && (yy % PH) + RH > PH - 60) yy = (Math.floor(yy / PH) + 1) * PH + 60; var p = yy; yy += RH; return p; });
+        var H = SIG ? Math.ceil((yy + 60 + SIG) / PH) * PH : baseH;
         var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
         var c = cv.getContext('2d');
         c.fillStyle = '#fff'; c.fillRect(0, 0, W, H);
@@ -1413,7 +1421,7 @@ var BASE_ITEMS = [["000506","توت اسمر بالطبق"],["6223001342762","و
           }
         }
         rowAt(370, cols.map(function (k) { return k[0]; }), true);
-        r.items.forEach(function (it, n) { rowAt(370 + RH * (n + 1), [n + 1, it.code, it.name, it.qty], false); });
+        r.items.forEach(function (it, n) { rowAt(ys[n], [n + 1, it.code, it.name, it.qty], false); });
         if (im) {
           var y = 370 + RH * (r.items.length + 1) + 50;
           c.fillStyle = BR; c.textAlign = 'right'; c.font = '700 30px ' + FONT;
@@ -1470,8 +1478,29 @@ var BASE_ITEMS = [["000506","توت اسمر بالطبق"],["6223001342762","و
       MODE = old;
     });
   };
+  function printPages(r, m) {
+    var old = MODE; MODE = m;
+    var job = render(r); MODE = old;
+    job.then(function (cv) {
+      var W = cv.width, PH = Math.round(W * 842 / 595), box = $('docPrint'), waits = [];
+      box.innerHTML = '';
+      for (var y = 0; y < cv.height; y += PH) {
+        var c = document.createElement('canvas'); c.width = W; c.height = PH;
+        c.getContext('2d').drawImage(cv, 0, y, W, PH, 0, 0, W, PH);
+        var im = new Image(); im.className = 'pg'; im.src = c.toDataURL('image/png');
+        box.appendChild(im); waits.push(im.decode().catch(function () {}));
+      }
+      Promise.all(waits).then(function () {
+        function cleanup() { document.body.classList.remove('print-doc', 'print-img'); box.innerHTML = ''; window.removeEventListener('afterprint', cleanup); }
+        document.body.classList.add('print-doc', 'print-img');
+        window.addEventListener('afterprint', cleanup);
+        window.print();
+      });
+    });
+  }
   window.printDoc = function (r) {
     var m = modeFor(r), items = r.items || [];
+    if (!m.supplier) return printPages(r, m);
     var h = '<p class="dm"><b>' + esc(m.numLabel) + ':</b> ' + esc(r.no) + '</p><p class="dm"><b>التاريخ:</b> ' + esc(r.date) + '</p><p class="dm"><b>' + esc(m.partyLabel) + ':</b> ' + esc(m.supplier ? r.supplier : m.destName) + '</p>' +
       '<div class="tablebox"><table><thead><tr><th>#</th><th>كود الصنف</th><th>اسم الصنف</th><th>الكمية</th></tr></thead><tbody>' +
       items.map(function (x, n) { return '<tr><td>' + (n + 1) + '</td><td>' + esc(x.code == null ? '' : x.code) + '</td><td>' + esc(x.name == null ? '' : x.name) + '</td><td>' + esc(x.qty == null ? '' : x.qty) + '</td></tr>'; }).join('') +
@@ -1690,7 +1719,11 @@ var BASE_ITEMS = [["000506","توت اسمر بالطبق"],["6223001342762","و
   $('add').addEventListener('click', function () { addRow(); });
   $('save').addEventListener('click', function () { save(true); });
   $('saveDraft').addEventListener('click', function () { save(false); });
-  $('print').addEventListener('click', function () { window.print(); });
+  $('print').addEventListener('click', function () {
+    if (MODE.supplier) { window.print(); return; }
+    var r = collect();
+    if (r) window.printDoc(r);
+  });
   $('rows').addEventListener('click', function (e) {
     if (!e.target.classList.contains('del')) return;
     var tr = e.target.closest('tr');
