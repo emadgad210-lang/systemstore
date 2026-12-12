@@ -373,6 +373,17 @@
     body.print-img #docPrint img.pg { display:block; width:210mm; max-width:100%; height:296mm; margin:0; border:0; break-after:page; }
     body.print-img #docPrint img.pg:last-child { break-after:auto; }
   }
+  @media screen and (max-width:600px) {
+    #receipt table { display:block; min-width:0 !important; width:100%; }
+    #receipt thead { display:none; }
+    #receipt tbody { display:block; }
+    #rows tr { display:grid; grid-template-columns:28px 1fr 96px; align-items:center; border-bottom:2px solid #8884; padding:6px 0; }
+    #rows td { display:block; border:0; padding:4px; min-width:0; width:auto !important; }
+    #rows td:nth-child(1) { grid-area:1/1; } #rows td:nth-child(2) { grid-area:1/2/2/4; }
+    #rows td:nth-child(3) { grid-area:2/1/3/4; } #rows td:nth-child(4) { grid-area:3/2; }
+    #rows td:nth-child(5) { grid-area:3/3; }
+    #rows td:nth-child(4)::before { content:"الكمية"; font-size:12px; }
+  }
 </style>
 </head>
 <body>
@@ -1115,7 +1126,7 @@ var BASE_ITEMS = [["000506","توت اسمر بالطبق",0],["6223001342762","
       '<td class="n"></td>' +
       '<td><input class="code" aria-label="كود الصنف" autocomplete="off"></td>' +
       '<td><input class="name" aria-label="اسم الصنف" list="dlNames"></td>' +
-      '<td><input class="qty" type="number" min="0" step="any" inputmode="decimal" aria-label="الكمية"></td>' +
+      '<td><input class="qty" type="text" inputmode="decimal" autocomplete="off" dir="ltr" aria-label="الكمية"></td>' +
       '<td><button class="del" type="button" aria-label="حذف الصنف">×</button></td>';
     $('rows').appendChild(tr);
     if (p) {
@@ -2311,6 +2322,17 @@ var BASE_ITEMS = [["000506","توت اسمر بالطبق",0],["6223001342762","
   window.addEventListener('hashchange', route);
   route();
 })();
+</script>
+<script>
+/* الأرقام العربي (٥) والفاصلة بتتحول تلقائي في خانة الكمية */
+document.addEventListener('input', function (e) {
+  var q = e.target;
+  if (!q.classList || !q.classList.contains('qty')) return;
+  var v = q.value.replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 1632; })
+    .replace(/[۰-۹]/g, function (d) { return d.charCodeAt(0) - 1776; })
+    .replace(/[٫,،]/g, '.').replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1');
+  if (v !== q.value) q.value = v;
+}, true);
 </script>
 </body>
 </html>
