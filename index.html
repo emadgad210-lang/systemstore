@@ -373,6 +373,29 @@
     body.print-img #docPrint img.pg { display:block; width:210mm; max-width:100%; height:296mm; margin:0; border:0; break-after:page; }
     body.print-img #docPrint img.pg:last-child { break-after:auto; }
   }
+  #receipt:not(.is-tr) .nt { display:none !important; }
+  #rows .note { width:100%; box-sizing:border-box; }
+  @media screen and (min-width:601px) { #receipt td.nt { min-width:190px; } }
+  @media screen and (max-width:600px) {
+    #receipt table { table-layout:fixed; width:100%; min-width:0 !important; }
+    #receipt th, #receipt td { padding:4px 1px !important; min-width:0 !important; font-size:11px; }
+    #receipt th:nth-child(1) { width:16px; } #receipt th:nth-child(2) { width:31%; }
+    #receipt th:nth-child(4) { width:44px; } #receipt th:nth-child(5) { width:23%; }
+    #receipt th:last-child { width:20px; }
+    #rows input { width:100% !important; min-width:0 !important; box-sizing:border-box; padding:8px 2px !important; font-size:11px !important; }
+    #rows .del { padding:0 !important; min-width:0; width:20px; }
+  }
+  @media screen and (min-width:601px) {
+    #receipt.is-tr table { table-layout:fixed; width:100%; }
+    #receipt.is-tr th:nth-child(1) { width:44px !important; }
+    #receipt.is-tr th:nth-child(2) { width:24% !important; }
+    #receipt.is-tr th:nth-child(3) { width:23.8% !important; }
+    #receipt.is-tr th:nth-child(4) { width:12% !important; }
+    #receipt.is-tr th:nth-child(5) { width:auto !important; }
+    #receipt.is-tr th:nth-child(6) { width:48px !important; }
+    #receipt.is-tr td { min-width:0 !important; padding-left:6px; padding-right:6px; }
+    #receipt.is-tr td input { width:100% !important; min-width:0 !important; box-sizing:border-box; }
+  }
 </style>
 </head>
 <body>
@@ -460,16 +483,18 @@
   <div class="head">
     <div><label for="no">رقم الإذن</label><input id="no" readonly></div>
     <div><label for="date">التاريخ</label><input id="date" type="date"></div>
+    <div class="trx" hidden><label for="time">الوقت</label><input id="time" type="time"></div>
     <div class="combo"><label for="supplier">المورد</label>
       <input id="supplier" placeholder="اختار أو ابحث عن المورد" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="supList">
       <ul id="supList" class="sup-list" role="listbox" hidden></ul>
     </div>
+    <div class="trx" hidden><label for="serial">رقم التسلسل</label><input id="serial" autocomplete="off"></div>
   </div>
 
   <div class="tablebox">
     <table>
       <thead><tr>
-        <th>#</th><th>كود الصنف</th><th>اسم الصنف</th><th>الكمية</th><th></th>
+        <th>#</th><th>كود الصنف</th><th>اسم الصنف</th><th>الكمية</th><th class="nt">ملاحظات</th><th></th>
       </tr></thead>
       <tbody id="rows"></tbody>
     </table>
@@ -1089,6 +1114,8 @@ var BASE_ITEMS = [["000506","توت اسمر بالطبق",0],["6223001342762","
     sec.querySelector('.combo').hidden = !MODE.supplier;
     $('invNotice').hidden = !MODE.supplier;
     $('sigBlock').hidden = MODE.supplier;
+    Array.prototype.forEach.call(document.querySelectorAll('.trx'), function (x) { x.hidden = !!MODE.supplier; });
+    $('receipt').classList.toggle('is-tr', !MODE.supplier);
     $('addNew').style.display = MODE.supplier ? '' : 'none';
     $('trNotice').hidden = MODE.supplier;
     $('trDest').textContent = MODE.destName || '';
@@ -1115,7 +1142,8 @@ var BASE_ITEMS = [["000506","توت اسمر بالطبق",0],["6223001342762","
       '<td class="n"></td>' +
       '<td><input class="code" aria-label="كود الصنف" autocomplete="off"></td>' +
       '<td><input class="name" aria-label="اسم الصنف" list="dlNames"></td>' +
-      '<td><input class="qty" type="number" min="0" step="any" inputmode="decimal" aria-label="الكمية"></td>' +
+      '<td><input class="qty" type="text" inputmode="decimal" autocomplete="off" dir="ltr" aria-label="الكمية"></td>' +
+      '<td class="nt"><input class="note" type="text" autocomplete="off" aria-label="ملاحظات"></td>' +
       '<td><button class="del" type="button" aria-label="حذف الصنف">×</button></td>';
     $('rows').appendChild(tr);
     if (p) {
@@ -1306,16 +1334,16 @@ var BASE_ITEMS = [["000506","توت اسمر بالطبق",0],["6223001342762","
     return cat(out.concat([cd, new Uint8Array(end.buffer)]));
   }
   function toTxt(r) {
-    var L = ['أسواق عماد الدين التجارية', MODE.title, '', MODE.numLabel + ': ' + r.no, 'التاريخ: ' + r.date, MODE.partyLabel + ': ' + partyVal(r), '',
-             ['#', 'كود الصنف', 'اسم الصنف', 'الكمية'].join('\t')];
-    r.items.forEach(function (i, n) { L.push([n + 1, i.code, i.name, i.qty].join('\t')); });
+    var L = ['أسواق عماد الدين التجارية', MODE.title, '', MODE.numLabel + ': ' + r.no, 'التاريخ: ' + r.date + (r.time ? '  الوقت: ' + r.time : ''), MODE.partyLabel + ': ' + partyVal(r)].concat(r.serial ? ['رقم التسلسل: ' + r.serial] : [], ['',
+             ['#', 'كود الصنف', 'اسم الصنف', 'الكمية'].concat(MODE.supplier ? [] : ['ملاحظات']).join('\t')]);
+    r.items.forEach(function (i, n) { L.push([n + 1, i.code, i.name, i.qty].concat(MODE.supplier ? [] : [i.note || '']).join('\t')); });
     return '\ufeff' + L.join('\r\n');
   }
   function xlsx(r) {
-    var rows = [['أسواق عماد الدين التجارية'], [MODE.title], [MODE.numLabel, r.no], ['التاريخ', r.date], [MODE.partyLabel, partyVal(r)], [],
-                ['#', 'كود الصنف', 'اسم الصنف', 'الكمية']];
-    r.items.forEach(function (i, n) { rows.push([n + 1, i.code, i.name, i.qty]); });
-    return xlsxRows(rows, MODE.sheet, [8, 30, 50, 12]);
+    var rows = [['أسواق عماد الدين التجارية'], [MODE.title], [MODE.numLabel, r.no], ['التاريخ', r.date]].concat(r.time ? [['الوقت', r.time]] : [], [[MODE.partyLabel, partyVal(r)]], r.serial ? [['رقم التسلسل', r.serial]] : [], [[],
+                ['#', 'كود الصنف', 'اسم الصنف', 'الكمية'].concat(MODE.supplier ? [] : ['ملاحظات'])]);
+    r.items.forEach(function (i, n) { rows.push([n + 1, i.code, i.name, i.qty].concat(MODE.supplier ? [] : [i.note || ''])); });
+    return xlsxRows(rows, MODE.sheet, [8, 30, 50, 12, 30]);
   }
   function xlsxRows(rows, sheet, widths) {
     var cols = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -1386,7 +1414,7 @@ var BASE_ITEMS = [["000506","توت اسمر بالطبق",0],["6223001342762","
       function finish() {
         var iw = W - 2 * M, sc = im ? Math.min(1, iw / im.width) : 0;
         var dw = im ? Math.round(im.width * sc) : 0, dh = im ? Math.round(im.height * sc) : 0;
-        var baseH = 400 + RH * r.items.length + (im ? 110 + dh : 0) + 60, SIG = MODE.supplier ? 0 : 250, PH = Math.round(W * 842 / 595), yy = 370 + RH;
+        var baseH = 400 + RH * r.items.length + (im ? 110 + dh : 0) + 60, SIG = MODE.supplier ? 0 : 250, PH = Math.round(W * 842 / 595), TOP = MODE.supplier ? 370 : 420, yy = TOP + RH;
         var ys = r.items.map(function () { if (SIG && (yy % PH) + RH > PH - 60) yy = (Math.floor(yy / PH) + 1) * PH + 60; var p = yy; yy += RH; return p; });
         var H = SIG ? Math.ceil((yy + 60 + SIG) / PH) * PH : baseH;
         var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
@@ -1404,9 +1432,11 @@ var BASE_ITEMS = [["000506","توت اسمر بالطبق",0],["6223001342762","
         c.fillStyle = '#2B2B2B'; c.font = '700 36px ' + FONT; c.fillText(MODE.title, W / 2, 140);
         c.textAlign = 'right'; c.font = '30px ' + FONT;
         c.fillText(fit(MODE.numLabel + ': ' + r.no, W - 2 * M), W - M, 215);
-        c.fillText(fit('التاريخ: ' + r.date, W - 2 * M), W - M, 265);
+        c.fillText(fit('التاريخ: ' + r.date + (r.time ? '      الوقت: ' + r.time : ''), W - 2 * M), W - M, 265);
         c.fillText(fit(MODE.partyLabel + ': ' + partyVal(r), W - 2 * M), W - M, 315);
+        if (!MODE.supplier) c.fillText(fit('رقم التسلسل: ' + (r.serial || ''), W - 2 * M), W - M, 365);
         var cols = [['#', 70, 'c'], ['كود الصنف', 240, 'r'], ['اسم الصنف', 690, 'r'], ['الكمية', 100, 'c']];
+        if (!MODE.supplier) cols = [['#', 60, 'c'], ['كود الصنف', 230, 'r'], ['اسم الصنف', 365, 'r'], ['الكمية', 120, 'c'], ['ملاحظات', 325, 'r']];
         function rowAt(y, vals, head) {
           var xr = W - M, ci;
           if (head) { c.fillStyle = BR; c.fillRect(M, y, W - 2 * M, RH); }
@@ -1420,8 +1450,8 @@ var BASE_ITEMS = [["000506","توت اسمر بالطبق",0],["6223001342762","
             xr -= w;
           }
         }
-        rowAt(370, cols.map(function (k) { return k[0]; }), true);
-        r.items.forEach(function (it, n) { rowAt(ys[n], [n + 1, it.code, it.name, it.qty], false); });
+        rowAt(SIG ? TOP : 370, cols.map(function (k) { return k[0]; }), true);
+        r.items.forEach(function (it, n) { rowAt(ys[n], [n + 1, it.code, it.name, it.qty, it.note || ''], false); });
         if (im) {
           var y = 370 + RH * (r.items.length + 1) + 50;
           c.fillStyle = BR; c.textAlign = 'right'; c.font = '700 30px ' + FONT;
@@ -1600,6 +1630,8 @@ var BASE_ITEMS = [["000506","توت اسمر بالطبق",0],["6223001342762","
     addRow();
     $('no').value = nextNo();
     $('date').value = today();
+    $('time').value = new Date().toTimeString().slice(0, 5);
+    $('serial').value = '';
     $('supplier').value = '';
     supClose();
     clearImg();
@@ -1613,14 +1645,14 @@ var BASE_ITEMS = [["000506","توت اسمر بالطبق",0],["6223001342762","
       if (!c && !n && !raw) return;
       var why = !c || !n ? 'ناقص كود أو اسم الصنف' : qty <= 0 ? 'الكمية فاضية أو صفر' : '';
       if (why) { if (!bad) bad = { el: tr.querySelector(!c ? '.code' : !n ? '.name' : '.qty'), text: 'السطر ' + (i + 1) + ': ' + why + '. صلّحه أو امسحه.' }; return; }
-      items.push({ code: c, name: n, qty: qty });
+      items.push({ code: c, name: n, qty: qty, note: MODE.supplier ? '' : tr.querySelector('.note').value.trim() });
     });
     if (bad) { show(bad.text, false); bad.el.focus(); return null; }
     if (MODE.supplier && !$('supplier').value.trim()) { show('اختار المورد أولًا.', false); $('supplier').focus(); return null; }
     if (MODE.supplier && SUPPLIERS.length && SUPPLIERS.indexOf($('supplier').value.trim()) < 0) { show('اختار المورد من القائمة.', false); $('supplier').focus(); supOpen(); return null; }
     if (!items.length) { show('أضف صنف واحد على الأقل بكمية أكبر من صفر.', false); return null; }
 
-    var rec = { no: $('no').value, date: $('date').value, supplier: MODE.supplier ? $('supplier').value.trim() : '', items: items, invoiceImage: imgData };
+    var rec = { no: $('no').value, date: $('date').value, time: MODE.supplier ? '' : $('time').value, serial: MODE.supplier ? '' : $('serial').value.trim(), supplier: MODE.supplier ? $('supplier').value.trim() : '', items: items, invoiceImage: imgData };
     if (!MODE.supplier) rec.dest = MODE.dest;
     return rec;
   }
@@ -1688,9 +1720,9 @@ var BASE_ITEMS = [["000506","توت اسمر بالطبق",0],["6223001342762","
   function openDraft(r) {
     function go() {
       reset(); clearMsg(); editNo = r.no;
-      $('no').value = r.no; $('date').value = r.date; $('supplier').value = r.supplier || '';
+      $('no').value = r.no; $('date').value = r.date; $('time').value = r.time || ''; $('serial').value = r.serial || ''; $('supplier').value = r.supplier || '';
       $('rows').innerHTML = '';
-      (r.items || []).forEach(function (x) { addRow(x).querySelector('.qty').value = x.qty; });
+      (r.items || []).forEach(function (x) { var t = addRow(x); t.querySelector('.qty').value = x.qty; t.querySelector('.note').value = x.note || ''; });
       if (!$('rows').children.length) addRow();
       (r.imageId ? imgGet(r.imageId) : Promise.resolve(r.invoiceImage)).then(function (d) {
         if (!d || editNo !== r.no) return;
@@ -2311,6 +2343,17 @@ var BASE_ITEMS = [["000506","توت اسمر بالطبق",0],["6223001342762","
   window.addEventListener('hashchange', route);
   route();
 })();
+</script>
+<script>
+/* الأرقام العربي (٥) والفاصلة بتتحول تلقائي في خانة الكمية */
+document.addEventListener('input', function (e) {
+  var q = e.target;
+  if (!q.classList || !q.classList.contains('qty')) return;
+  var v = q.value.replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 1632; })
+    .replace(/[۰-۹]/g, function (d) { return d.charCodeAt(0) - 1776; })
+    .replace(/[٫,،]/g, '.').replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1');
+  if (v !== q.value) q.value = v;
+}, true);
 </script>
 </body>
 </html>
