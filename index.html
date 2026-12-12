@@ -363,6 +363,10 @@
     #sigBlock:not([hidden]), #docPrint .sig { display:grid !important; grid-template-columns:repeat(4, 1fr); gap:12px; margin-top:36px; break-inside:avoid; }
     .sig > div { border:1.5px solid #000; border-radius:6px; min-height:100px; padding:8px 6px; text-align:center; font-weight:700; color:#000; }
   }
+  @media print {
+    #receipt:has(#sigBlock:not([hidden])) .col-main, body.print-doc #docPrint:has(.sig) { display:flex !important; flex-direction:column; min-height:calc(100vh - 26mm - 60px); }
+    #sigBlock:not([hidden]), #docPrint .sig { margin-top:auto !important; padding-top:24px; }
+  }
 </style>
 </head>
 <body>
@@ -1376,7 +1380,7 @@ var BASE_ITEMS = [["000506","توت اسمر بالطبق"],["6223001342762","و
       function finish() {
         var iw = W - 2 * M, sc = im ? Math.min(1, iw / im.width) : 0;
         var dw = im ? Math.round(im.width * sc) : 0, dh = im ? Math.round(im.height * sc) : 0;
-        var baseH = 400 + RH * r.items.length + (im ? 110 + dh : 0) + 60, SIG = MODE.supplier ? 0 : 250, H = baseH + SIG;
+        var baseH = 400 + RH * r.items.length + (im ? 110 + dh : 0) + 60, SIG = MODE.supplier ? 0 : 250, PH = Math.round(W * 842 / 595), H = SIG ? Math.ceil((baseH + SIG) / PH) * PH : baseH;
         var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
         var c = cv.getContext('2d');
         c.fillStyle = '#fff'; c.fillRect(0, 0, W, H);
@@ -1418,7 +1422,7 @@ var BASE_ITEMS = [["000506","توت اسمر بالطبق"],["6223001342762","و
           c.strokeStyle = '#E4D6D7'; c.lineWidth = 2; c.strokeRect(W - M - dw, y + 30, dw, dh);
         }
         if (SIG) {
-          var labels = ['أمين المخزن', 'مندوب التوصيل', 'مدخل', 'مراجع'], gap = 24, bw = (W - 2 * M - 3 * gap) / 4, sy = baseH + 10, bi;
+          var labels = ['أمين المخزن', 'مندوب التوصيل', 'مدخل', 'مراجع'], gap = 24, bw = (W - 2 * M - 3 * gap) / 4, sy = H - 190 - 60, bi;
           c.strokeStyle = '#777'; c.lineWidth = 2; c.textAlign = 'center'; c.font = '700 26px ' + FONT;
           for (bi = 0; bi < 4; bi++) {
             var bx = W - M - bw * (bi + 1) - gap * bi;
